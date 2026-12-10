@@ -81,6 +81,42 @@ def load_orders(
             (row, amount, currency_code, parsed_date)
         )
 
+    # Calculate empty-value shares for each CSV column.
+    empty_value_shares = {}
+
+    for field in (rows[0].keys() if rows else []):
+        empty_count = sum(
+            not (row.get(field) or "").strip()
+            for row in rows
+        )
+        empty_value_shares[field] = round(
+            empty_count / len(rows), 4
+        ) if rows else 0
+
+    # Detect duplicate order IDs within this CSV.
+    seen_ids = set()
+    csv_duplicate_count = 0
+
+    for row in accepted:
+        order_id = normalize_order_id(row["order_id"])
+
+        if order_id in seen_ids:
+            csv_duplicate_count += 1
+        else:
+            seen_ids.add(order_id)
+
+    duplicate_rate = (
+        csv_duplicate_count / len(accepted)
+        if accepted else 0
+    )
+
+    # Count valid orders by date.
+    orders_per_day = {}
+
+    for _, _, _, parsed_date in parsed_rows:
+        day = parsed_date.isoformat()
+        orders_per_day[day] = orders_per_day.get(day, 0) + 1
+
     total_rows = len(rows)
     rejected_count = len(rejected)
 
@@ -107,6 +143,10 @@ def load_orders(
             "inserted_rows": 0,
             "duplicate_rows": 0,
             "rejection_reasons": rejection_reasons,
+            "empty_value_shares": empty_value_shares,
+            "csv_duplicate_rows": csv_duplicate_count,
+            "duplicate_rate": round(duplicate_rate, 4),
+            "orders_per_day": orders_per_day,
             "reason": "Reject share exceeds configured threshold.",
         }
 
@@ -201,6 +241,10 @@ def load_orders(
         "inserted_rows": inserted,
         "duplicate_rows": duplicate_count,
         "rejection_reasons": rejection_reasons,
+        "empty_value_shares": empty_value_shares,
+        "csv_duplicate_rows": csv_duplicate_count,
+        "duplicate_rate": round(duplicate_rate, 4),
+        "orders_per_day": orders_per_day,
     }
 
     with REPORT_PATH.open("w", encoding="utf-8") as file:
@@ -216,3 +260,27 @@ def load_orders(
         print(f"Rejected - {reason}: {count}")
 
     return report
+
+
+if __name__ == "__main__":
+    import argparse
+    import sys
+
+    parser = argparse.ArgumentParser(
+        description="Load and validate synthetic orders."
+    )
+    parser.add_argument(
+        "--max-reject-share",
+        type=float,
+        default=0.35,
+    )
+    args = parser.parse_args()
+
+    try:
+        result = load_orders(
+            max_reject_share=args.max_reject_share
+        )
+    except ValueError as error:
+        parser.error(str(error))
+
+    sys.exit(1 if result["status"] == "blocked" else 0)
