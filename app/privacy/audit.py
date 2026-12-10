@@ -5,7 +5,7 @@ import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 
-from app.privacy.pii_guard import detect_pii
+from app.privacy.pii_guard import detect_pii, mask_pii
 
 AUDIT_LOG_PATH = Path("data") / "privacy_audit.jsonl"
 
@@ -33,12 +33,18 @@ def record_audit_event(
         raise TypeError("text must be a string.")
 
     entities = detect_pii(text)
+    safe_event_type = mask_pii(event_type.strip())
+    safe_user_ref = mask_pii(user_ref.strip())
+    metadata_entities = (
+        detect_pii(event_type) + detect_pii(user_ref)
+    )
+    entities = sorted(set(entities + metadata_entities))
 
     event = {
         "event_id": str(uuid.uuid4()),
         "timestamp": datetime.now(UTC).isoformat(),
-        "event_type": event_type,
-        "user_ref": user_ref,
+        "event_type": safe_event_type,
+        "user_ref": safe_user_ref,
         "pii_detected": bool(entities),
         "pii_entity_types": entities,
     }

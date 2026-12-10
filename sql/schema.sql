@@ -13,3 +13,11 @@ CREATE TABLE IF NOT EXISTS orders (
 
 ALTER TABLE orders
 ADD COLUMN IF NOT EXISTS currency_code TEXT;
+
+CREATE TABLE IF NOT EXISTS rejected_rows (
+    id BIGSERIAL PRIMARY KEY,
+    file_line_number INTEGER NOT NULL,
+    reason TEXT NOT NULL,
+    row_data JSONB NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

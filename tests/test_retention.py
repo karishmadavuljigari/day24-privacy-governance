@@ -64,3 +64,15 @@ def test_missing_file_returns_zero(tmp_path):
 def test_rejects_invalid_retention_period(tmp_path):
     with pytest.raises(ValueError):
         cleanup_expired_conversations(0, tmp_path / "conversations.jsonl")
+
+
+def test_rejects_naive_current_time(tmp_path):
+    file_path = tmp_path / "conversations.jsonl"
+    file_path.write_text("", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="timezone-aware"):
+        cleanup_expired_conversations(
+            30,
+            file_path,
+            datetime(2026, 12, 10),
+        )

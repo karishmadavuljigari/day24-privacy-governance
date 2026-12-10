@@ -59,3 +59,7 @@ def cleanup_expired_conversations(
     temporary_file.replace(file_path)
 
     return deleted_count
+
+if __name__ == "__main__":
+    deleted = cleanup_expired_conversations()
+    print(f"Deleted expired conversation records: {deleted}")

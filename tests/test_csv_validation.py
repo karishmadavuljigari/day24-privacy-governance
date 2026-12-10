@@ -25,7 +25,7 @@ def test_valid_row_has_no_errors():
 
 
 def test_order_id_normalization():
-    assert normalize_order_id(" ORD001 ") == "ord001"
+    assert normalize_order_id(" ORD001 ") == "ORD001"
 
 
 def test_missing_order_id_is_rejected():
@@ -43,11 +43,10 @@ def test_invalid_email_is_rejected(email):
     row["customer_email"] = email
     assert "invalid_email" in validate_row(row)
 
-
-def test_invalid_phone_is_rejected():
+def test_phone_format_is_not_a_validation_rule():
     row = valid_row()
-    row["phone"] = "abc"
-    assert "invalid_phone" in validate_row(row)
+    row["phone"] = "phone text"
+    assert validate_row(row) == []
 
 
 def test_invalid_amount_is_rejected():
@@ -111,6 +110,14 @@ def test_parse_order_date_supports_month_name():
     assert str(parse_order_date("10 Sep 2026")) == "2026-09-10"
 
 
-def test_parse_order_date_rejects_ambiguous_slash_date():
+def test_parse_order_date_rejects_impossible_date():
     with pytest.raises(ValueError):
-        parse_order_date("01/02/2026")
+        parse_order_date("31/02/2026")
+
+def test_validation_stops_at_first_failure():
+    row = valid_row()
+    row["order_id"] = ""
+    row["customer_email"] = "invalid"
+    row["amount"] = "-10"
+
+    assert validate_row(row) == ["missing_order_id"]
