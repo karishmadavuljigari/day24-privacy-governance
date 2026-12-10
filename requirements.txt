@@ -1,0 +1,6 @@
+presidio-analyzer
+presidio-anonymizer
+psycopg[binary]
+python-dotenv
+pytest
+ruff

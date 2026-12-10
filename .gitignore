@@ -1,0 +1,14 @@
+# Python environment and cache
+.venv/
+__pycache__/
+.pytest_cache/
+
+# Secrets
+.env
+
+# Customer data and generated privacy reports
+data/orders_export.csv
+data/privacy_audit.jsonl
+data/conversations.jsonl
+data/rejected_orders.jsonl
+data/data_quality_report.json
